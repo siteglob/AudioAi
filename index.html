@@ -1,0 +1,1444 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ELECTRO STUDIO PRO</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;500;700&display=swap');
+
+        :root {
+            --neon-cyan: #00f3ff;
+            --neon-pink: #ff00ff;
+            --neon-purple: #bc13fe;
+            --dark-bg: #050508;
+            --panel-bg: #0a0a10;
+        }
+
+        body {
+            font-family: 'Rajdhani', sans-serif;
+            background: var(--dark-bg);
+            color: #fff;
+            overflow: hidden;
+            height: 100vh;
+            margin: 0;
+        }
+
+        .font-orbitron { font-family: 'Orbitron', sans-serif; }
+
+        .studio-panel {
+            background: linear-gradient(180deg, rgba(15,15,25,0.95) 0%, rgba(8,8,15,0.98) 100%);
+            border: 1px solid rgba(0,243,255,0.08);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.03);
+        }
+
+        .neon-text {
+            text-shadow: 0 0 8px var(--neon-cyan);
+            color: var(--neon-cyan);
+        }
+
+        .neon-pink-text {
+            text-shadow: 0 0 8px var(--neon-pink);
+            color: var(--neon-pink);
+        }
+
+        /* Compact Knob */
+        .knob-wrap {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2px;
+        }
+
+        .knob {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: conic-gradient(from 180deg, #2a2a3a 0%, #151520 50%, #2a2a3a 100%);
+            position: relative;
+            cursor: ns-resize;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.5), inset 0 1px 2px rgba(255,255,255,0.05);
+            border: 1px solid #3a3a4a;
+        }
+
+        .knob::before {
+            content: '';
+            position: absolute;
+            inset: 3px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.1), transparent);
+        }
+
+        .knob-ind {
+            position: absolute;
+            width: 2px;
+            height: 12px;
+            background: var(--neon-cyan);
+            top: 3px;
+            left: 50%;
+            transform: translateX(-50%);
+            border-radius: 1px;
+            box-shadow: 0 0 6px var(--neon-cyan);
+        }
+
+        .knob-label {
+            font-size: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #666;
+            white-space: nowrap;
+        }
+
+        .knob-val {
+            font-size: 9px;
+            color: var(--neon-cyan);
+            font-weight: 700;
+            min-width: 24px;
+            text-align: center;
+        }
+
+        /* Fader Compact */
+        .fader-col {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .fader-track {
+            width: 24px;
+            height: 80px;
+            background: linear-gradient(180deg, #0a0a10 0%, #151520 100%);
+            border-radius: 3px;
+            position: relative;
+            box-shadow: inset 0 1px 3px rgba(0,0,0,0.8);
+            border: 1px solid #222;
+        }
+
+        .fader-fill {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            background: linear-gradient(180deg, var(--neon-cyan) 0%, var(--neon-purple) 100%);
+            border-radius: 3px;
+            opacity: 0.4;
+        }
+
+        .fader-handle {
+            position: absolute;
+            width: 32px;
+            height: 14px;
+            background: linear-gradient(145deg, #3a3a4a 0%, #252530 100%);
+            left: 50%;
+            transform: translateX(-50%);
+            border-radius: 2px;
+            border: 1px solid #555;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.5);
+            cursor: ns-resize;
+        }
+
+        .fader-handle::after {
+            content: '';
+            position: absolute;
+            width: 20px;
+            height: 2px;
+            background: var(--neon-cyan);
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            box-shadow: 0 0 4px var(--neon-cyan);
+        }
+
+        /* Buttons */
+        .btn-sm {
+            background: linear-gradient(180deg, #2a2a3a 0%, #1a1a25 100%);
+            border: 1px solid #3a3a4a;
+            color: #aaa;
+            padding: 4px 8px;
+            border-radius: 3px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 9px;
+            letter-spacing: 0.5px;
+            cursor: pointer;
+            transition: all 0.15s;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+
+        .btn-sm:hover {
+            border-color: var(--neon-cyan);
+            color: #fff;
+        }
+
+        .btn-sm.active {
+            background: linear-gradient(180deg, var(--neon-cyan) 0%, #0088aa 100%);
+            color: #000;
+            border-color: var(--neon-cyan);
+            box-shadow: 0 0 10px rgba(0,243,255,0.4);
+        }
+
+        .btn-red.active {
+            background: linear-gradient(180deg, #ff0040 0%, #aa0020 100%);
+            border-color: #ff0040;
+            box-shadow: 0 0 10px rgba(255,0,64,0.4);
+            color: #fff;
+        }
+
+        /* Transport */
+        .transport-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            cursor: pointer;
+            border: 2px solid;
+            transition: all 0.2s;
+        }
+
+        .transport-play {
+            background: radial-gradient(circle at 30% 30%, #00ff88, #00aa55);
+            border-color: #00ff88;
+            color: #000;
+            box-shadow: 0 0 20px rgba(0,255,136,0.3);
+        }
+
+        .transport-stop {
+            background: radial-gradient(circle at 30% 30%, #ff0040, #aa0020);
+            border-color: #ff0040;
+            color: #fff;
+            box-shadow: 0 0 20px rgba(255,0,64,0.3);
+        }
+
+        /* Sequencer Grid */
+        .seq-grid {
+            display: grid;
+            grid-template-columns: 60px repeat(16, 1fr);
+            gap: 2px;
+            font-size: 10px;
+        }
+
+        .seq-header {
+            display: contents;
+        }
+
+        .seq-step-num {
+            text-align: center;
+            color: #444;
+            font-size: 8px;
+            padding: 2px;
+        }
+
+        .seq-step-num.active {
+            color: var(--neon-cyan);
+            text-shadow: 0 0 5px var(--neon-cyan);
+        }
+
+        .seq-row-label {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding-right: 6px;
+            color: #666;
+            font-size: 9px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .seq-pad {
+            aspect-ratio: 1;
+            min-height: 22px;
+            background: linear-gradient(145deg, #1a1a25 0%, #111118 100%);
+            border: 1px solid #222;
+            border-radius: 2px;
+            cursor: pointer;
+            transition: all 0.05s;
+            position: relative;
+        }
+
+        .seq-pad:hover {
+            border-color: #444;
+        }
+
+        .seq-pad.active {
+            background: var(--neon-cyan);
+            border-color: var(--neon-cyan);
+            box-shadow: 0 0 8px rgba(0,243,255,0.5);
+        }
+
+        .seq-pad.playing {
+            background: var(--neon-pink);
+            border-color: var(--neon-pink);
+            box-shadow: 0 0 12px rgba(255,0,255,0.8);
+        }
+
+        .seq-pad.accent {
+            background: linear-gradient(145deg, #00aaff 0%, var(--neon-cyan) 100%);
+        }
+
+        /* LED */
+        .led {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: #222;
+            box-shadow: inset 0 1px 2px rgba(0,0,0,0.5);
+        }
+
+        .led.on {
+            background: var(--neon-cyan);
+            box-shadow: 0 0 6px var(--neon-cyan);
+        }
+
+        .led.red.on {
+            background: #ff0040;
+            box-shadow: 0 0 6px #ff0040;
+        }
+
+        /* Scope */
+        .scope {
+            background: #000;
+            border: 1px solid #222;
+            border-radius: 3px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .scope::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: rgba(0,243,255,0.1);
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #0a0a10; }
+        ::-webkit-scrollbar-thumb { background: #2a2a3a; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--neon-cyan); }
+
+        /* Utility */
+        .text-micro { font-size: 8px; }
+        .text-tiny { font-size: 9px; }
+        .text-xs-custom { font-size: 10px; }
+        
+        .gap-tight { gap: 4px; }
+        .p-tight { padding: 6px; }
+        
+        @keyframes pulse-glow {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+        
+        .recording { animation: pulse-glow 1s infinite; }
+
+        /* Channel strip compact */
+        .channel-strip {
+            background: linear-gradient(180deg, rgba(0,243,255,0.02) 0%, transparent 100%);
+            border-right: 1px solid rgba(0,243,255,0.05);
+            padding: 4px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            min-width: 50px;
+        }
+
+        /* Effect slot */
+        .fx-slot {
+            background: rgba(0,0,0,0.3);
+            border: 1px solid #222;
+            border-radius: 3px;
+            padding: 4px;
+            font-size: 8px;
+            color: #555;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .fx-slot:hover {
+            border-color: var(--neon-cyan);
+            color: var(--neon-cyan);
+        }
+
+        .fx-slot.active {
+            background: rgba(0,243,255,0.1);
+            border-color: var(--neon-cyan);
+            color: var(--neon-cyan);
+            box-shadow: 0 0 8px rgba(0,243,255,0.2);
+        }
+
+        /* Piano mini */
+        .piano-key {
+            height: 48px;
+            width: 28px;
+            border-radius: 0 0 2px 2px;
+            cursor: pointer;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            padding-bottom: 4px;
+            font-size: 8px;
+            font-weight: 700;
+            transition: all 0.05s;
+        }
+
+        .piano-white {
+            background: linear-gradient(180deg, #eee 0%, #ccc 100%);
+            color: #333;
+            border: 1px solid #bbb;
+        }
+
+        .piano-black {
+            background: linear-gradient(180deg, #333 0%, #111 100%);
+            color: #888;
+            height: 32px;
+            width: 20px;
+            margin-left: -10px;
+            margin-right: -10px;
+            z-index: 2;
+            position: relative;
+        }
+
+        .piano-key:active, .piano-key.active {
+            background: var(--neon-cyan) !important;
+            color: #000 !important;
+            box-shadow: 0 0 10px var(--neon-cyan);
+        }
+    </style>
+</head>
+<body class="h-screen flex flex-col overflow-hidden">
+
+    <!-- START OVERLAY -->
+    <div id="startOverlay" class="fixed inset-0 z-50 flex items-center justify-center bg-black/95 backdrop-blur-xl">
+        <div class="text-center">
+            <h1 class="font-orbitron text-5xl md:text-7xl mb-3 neon-text tracking-wider">ELECTRO STUDIO</h1>
+            <p class="text-gray-500 mb-6 text-lg tracking-widest">PRO // COMPACT EDITION</p>
+            <button onclick="initStudio()" class="btn-sm text-lg px-10 py-4 neon-border active">
+                INICIAR SISTEMA
+            </button>
+        </div>
+    </div>
+
+    <!-- MAIN INTERFACE -->
+    <div id="mainInterface" class="flex-1 flex flex-col opacity-20 pointer-events-none p-2 gap-2">
+        
+        <!-- TOP BAR: Ultra compact -->
+        <div class="studio-panel rounded p-2 flex items-center justify-between gap-2 shrink-0">
+            <div class="flex items-center gap-2">
+                <div class="w-8 h-8 rounded bg-gradient-to-br from-cyan-500 to-purple-600 flex items-center justify-center font-orbitron font-bold text-sm">ES</div>
+                <div>
+                    <div class="font-orbitron text-sm leading-none">ELECTRO</div>
+                    <div class="text-micro text-gray-600 leading-none">v2.1 COMPACT</div>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-3 bg-black/30 rounded-full px-4 py-1">
+                <button onclick="togglePlay()" class="transport-btn transport-play" id="playBtn">▶</button>
+                <button onclick="stop()" class="transport-btn transport-stop">⏹</button>
+                <div class="flex flex-col items-center">
+                    <div class="text-xl font-orbitron neon-text leading-none" id="bpmDisplay">128</div>
+                    <div class="text-micro text-gray-600">BPM</div>
+                </div>
+                <input type="range" min="60" max="200" value="128" id="bpmSlider" 
+                       class="w-24 h-1 bg-gray-800 rounded appearance-none cursor-pointer accent-cyan-500"
+                       oninput="updateBPM(this.value)">
+            </div>
+
+            <div class="flex items-center gap-2">
+                <div class="scope w-24 h-10" id="miniScope"></div>
+                <div class="flex flex-col items-center gap-1">
+                    <div class="led on"></div>
+                    <div class="text-micro text-gray-600">MSTR</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- CENTER WORKSPACE -->
+        <div class="flex-1 flex gap-2 min-h-0">
+            
+            <!-- LEFT: Synths & FX (compact) -->
+            <div class="w-64 flex flex-col gap-2 shrink-0">
+                
+                <!-- LEAD SYNTH -->
+                <div class="studio-panel rounded p-2">
+                    <div class="flex items-center justify-between mb-1 border-b border-gray-800 pb-1">
+                        <div class="flex items-center gap-1">
+                            <div class="led on"></div>
+                            <span class="font-orbitron text-xs-custom text-cyan-400">LEAD</span>
+                        </div>
+                        <div class="flex gap-1">
+                            <button class="btn-sm active" id="waveSaw" onclick="setWaveform('sawtooth')">SAW</button>
+                            <button class="btn-sm" id="waveSqr" onclick="setWaveform('square')">SQR</button>
+                            <button class="btn-sm" id="wavePulse" onclick="setWaveform('pulse')">PUL</button>
+                        </div>
+                    </div>
+                    
+                    <div class="flex justify-between mb-2">
+                        <div class="knob-wrap">
+                            <div class="knob" onmousedown="startKnob(event, 'detune', -100, 100, 0)">
+                                <div class="knob-ind" id="detuneInd" style="transform: rotate(0deg)"></div>
+                            </div>
+                            <span class="knob-val" id="detuneVal">0</span>
+                            <span class="knob-label">Detune</span>
+                        </div>
+                        <div class="knob-wrap">
+                            <div class="knob" onmousedown="startKnob(event, 'cutoff', 100, 5000, 2000)">
+                                <div class="knob-ind" id="cutoffInd" style="transform: rotate(45deg)"></div>
+                            </div>
+                            <span class="knob-val" id="cutoffVal">2k</span>
+                            <span class="knob-label">Cutoff</span>
+                        </div>
+                        <div class="knob-wrap">
+                            <div class="knob" onmousedown="startKnob(event, 'res', 0, 10, 2)">
+                                <div class="knob-ind" id="resInd" style="transform: rotate(-30deg)"></div>
+                            </div>
+                            <span class="knob-val" id="resVal">2</span>
+                            <span class="knob-label">Res</span>
+                        </div>
+                        <div class="knob-wrap">
+                            <div class="knob" onmousedown="startKnob(event, 'glide', 0, 1, 0)">
+                                <div class="knob-ind" id="glideInd" style="transform: rotate(-135deg)"></div>
+                            </div>
+                            <span class="knob-val" id="glideVal">0</span>
+                            <span class="knob-label">Glide</span>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-between">
+                        <div class="knob-wrap">
+                            <div class="knob" onmousedown="startKnob(event, 'attack', 0.001, 2, 0.01)">
+                                <div class="knob-ind" id="attackInd" style="transform: rotate(-60deg)"></div>
+                            </div>
+                            <span class="knob-val" id="attackVal">0.01</span>
+                            <span class="knob-label">Atk</span>
+                        </div>
+                        <div class="knob-wrap">
+                            <div class="knob" onmousedown="startKnob(event, 'decay', 0.01, 1, 0.1)">
+                                <div class="knob-ind" id="decayInd" style="transform: rotate(0deg)"></div>
+                            </div>
+                            <span class="knob-val" id="decayVal">0.1</span>
+                            <span class="knob-label">Dec</span>
+                        </div>
+                        <div class="knob-wrap">
+                            <div class="knob" onmousedown="startKnob(event, 'sustain', 0, 1, 0.5)">
+                                <div class="knob-ind" id="sustainInd" style="transform: rotate(0deg)"></div>
+                            </div>
+                            <span class="knob-val" id="sustainVal">0.5</span>
+                            <span class="knob-label">Sus</span>
+                        </div>
+                        <div class="knob-wrap">
+                            <div class="knob" onmousedown="startKnob(event, 'release', 0.01, 3, 0.5)">
+                                <div class="knob-ind" id="releaseInd" style="transform: rotate(30deg)"></div>
+                            </div>
+                            <span class="knob-val" id="releaseVal">0.5</span>
+                            <span class="knob-label">Rel</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- BASS SYNTH -->
+                <div class="studio-panel rounded p-2">
+                    <div class="flex items-center justify-between mb-1 border-b border-gray-800 pb-1">
+                        <div class="flex items-center gap-1">
+                            <div class="led red on"></div>
+                            <span class="font-orbitron text-xs-custom text-pink-500">BASS</span>
+                        </div>
+                        <button class="btn-sm" onclick="randomizeBass()">RND</button>
+                    </div>
+                    
+                    <div class="flex justify-between">
+                        <div class="knob-wrap">
+                            <div class="knob" onmousedown="startKnob(event, 'bassDrive', 0, 10, 3)">
+                                <div class="knob-ind" id="bassDriveInd" style="transform: rotate(20deg)"></div>
+                            </div>
+                            <span class="knob-val" id="bassDriveVal">3</span>
+                            <span class="knob-label">Drive</span>
+                        </div>
+                        <div class="knob-wrap">
+                            <div class="knob" onmousedown="startKnob(event, 'bassSub', 0, 100, 50)">
+                                <div class="knob-ind" id="bassSubInd" style="transform: rotate(60deg)"></div>
+                            </div>
+                            <span class="knob-val" id="bassSubVal">50</span>
+                            <span class="knob-label">Sub</span>
+                        </div>
+                        <div class="knob-wrap">
+                            <div class="knob" onmousedown="startKnob(event, 'bassFold', 0, 10, 2)">
+                                <div class="knob-ind" id="bassFoldInd" style="transform: rotate(-20deg)"></div>
+                            </div>
+                            <span class="knob-val" id="bassFoldVal">2</span>
+                            <span class="knob-label">Fold</span>
+                        </div>
+                        <div class="knob-wrap">
+                            <div class="knob" onmousedown="startKnob(event, 'bassComp', 0, 20, 5)">
+                                <div class="knob-ind" id="bassCompInd" style="transform: rotate(-80deg)"></div>
+                            </div>
+                            <span class="knob-val" id="bassCompVal">5</span>
+                            <span class="knob-label">Comp</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- FX RACK -->
+                <div class="studio-panel rounded p-2 flex-1">
+                    <div class="font-orbitron text-xs-custom text-purple-400 mb-2 tracking-wider">FX RACK</div>
+                    
+                    <div class="space-y-2">
+                        <div class="fx-slot active" onclick="toggleFx('reverb')">
+                            <div class="flex justify-between items-center mb-1">
+                                <span class="font-bold">REVERB</span>
+                                <div class="led on"></div>
+                            </div>
+                            <div class="flex gap-2 justify-center">
+                                <div class="knob-wrap">
+                                    <div class="knob" style="width:28px;height:28px;" onmousedown="startKnob(event, 'revSize', 0.1, 10, 2.5)">
+                                        <div class="knob-ind" style="height:8px;top:2px;" id="revSizeInd"></div>
+                                    </div>
+                                    <span class="knob-val text-micro" id="revSizeVal">2.5</span>
+                                    <span class="knob-label">Size</span>
+                                </div>
+                                <div class="knob-wrap">
+                                    <div class="knob" style="width:28px;height:28px;" onmousedown="startKnob(event, 'revDamp', 0, 1, 0.5)">
+                                        <div class="knob-ind" style="height:8px;top:2px;" id="revDampInd"></div>
+                                    </div>
+                                    <span class="knob-val text-micro" id="revDampVal">0.5</span>
+                                    <span class="knob-label">Damp</span>
+                                </div>
+                                <div class="knob-wrap">
+                                    <div class="knob" style="width:28px;height:28px;" onmousedown="startKnob(event, 'revMix', 0, 100, 30)">
+                                        <div class="knob-ind" style="height:8px;top:2px;" id="revMixInd"></div>
+                                    </div>
+                                    <span class="knob-val text-micro" id="revMixVal">30</span>
+                                    <span class="knob-label">Mix</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="fx-slot active" onclick="toggleFx('delay')">
+                            <div class="flex justify-between items-center mb-1">
+                                <span class="font-bold">DELAY</span>
+                                <div class="led on"></div>
+                            </div>
+                            <div class="flex gap-2 justify-center">
+                                <div class="knob-wrap">
+                                    <div class="knob" style="width:28px;height:28px;" onmousedown="startKnob(event, 'delTime', 1, 1000, 250)">
+                                        <div class="knob-ind" style="height:8px;top:2px;" id="delTimeInd"></div>
+                                    </div>
+                                    <span class="knob-val text-micro" id="delTimeVal">250</span>
+                                    <span class="knob-label">Time</span>
+                                </div>
+                                <div class="knob-wrap">
+                                    <div class="knob" style="width:28px;height:28px;" onmousedown="startKnob(event, 'delFb', 0, 0.9, 0.3)">
+                                        <div class="knob-ind" style="height:8px;top:2px;" id="delFbInd"></div>
+                                    </div>
+                                    <span class="knob-val text-micro" id="delFbVal">0.3</span>
+                                    <span class="knob-label">Fdbk</span>
+                                </div>
+                                <div class="knob-wrap">
+                                    <div class="knob" style="width:28px;height:28px;" onmousedown="startKnob(event, 'delMix', 0, 100, 20)">
+                                        <div class="knob-ind" style="height:8px;top:2px;" id="delMixInd"></div>
+                                    </div>
+                                    <span class="knob-val text-micro" id="delMixVal">20</span>
+                                    <span class="knob-label">Mix</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="fx-slot" onclick="toggleFx('chorus')">
+                            <div class="flex justify-between items-center mb-1">
+                                <span class="font-bold">CHORUS</span>
+                                <div class="led"></div>
+                            </div>
+                            <div class="flex gap-2 justify-center">
+                                <div class="knob-wrap">
+                                    <div class="knob" style="width:28px;height:28px;" onmousedown="startKnob(event, 'chrRate', 0.1, 10, 4)">
+                                        <div class="knob-ind" style="height:8px;top:2px;" id="chrRateInd"></div>
+                                    </div>
+                                    <span class="knob-val text-micro" id="chrRateVal">4</span>
+                                    <span class="knob-label">Rate</span>
+                                </div>
+                                <div class="knob-wrap">
+                                    <div class="knob" style="width:28px;height:28px;" onmousedown="startKnob(event, 'chrDepth', 0, 1, 0.5)">
+                                        <div class="knob-ind" style="height:8px;top:2px;" id="chrDepthInd"></div>
+                                    </div>
+                                    <span class="knob-val text-micro" id="chrDepthVal">0.5</span>
+                                    <span class="knob-label">Depth</span>
+                                </div>
+                                <div class="knob-wrap">
+                                    <div class="knob" style="width:28px;height:28px;" onmousedown="startKnob(event, 'chrMix', 0, 100, 0)">
+                                        <div class="knob-ind" style="height:8px;top:2px;" id="chrMixInd"></div>
+                                    </div>
+                                    <span class="knob-val text-micro" id="chrMixVal">0</span>
+                                    <span class="knob-label">Mix</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="fx-slot" onclick="toggleFx('dist')">
+                            <div class="flex justify-between items-center mb-1">
+                                <span class="font-bold">DISTORTION</span>
+                                <div class="led"></div>
+                            </div>
+                            <div class="flex gap-2 justify-center">
+                                <div class="knob-wrap">
+                                    <div class="knob" style="width:28px;height:28px;" onmousedown="startKnob(event, 'distAmt', 0, 10, 0)">
+                                        <div class="knob-ind" style="height:8px;top:2px;" id="distAmtInd"></div>
+                                    </div>
+                                    <span class="knob-val text-micro" id="distAmtVal">0</span>
+                                    <span class="knob-label">Amt</span>
+                                </div>
+                                <div class="knob-wrap">
+                                    <div class="knob" style="width:28px;height:28px;" onmousedown="startKnob(event, 'distTone', 0, 100, 50)">
+                                        <div class="knob-ind" style="height:8px;top:2px;" id="distToneInd"></div>
+                                    </div>
+                                    <span class="knob-val text-micro" id="distToneVal">50</span>
+                                    <span class="knob-label">Tone</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CENTER: Sequencer (expandible) -->
+            <div class="flex-1 flex flex-col gap-2 min-w-0">
+                
+                <!-- Oscilloscope -->
+                <div class="studio-panel rounded p-2 shrink-0">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="font-orbitron text-xs-custom text-cyan-400">OSCILLOSCOPE</span>
+                        <div class="flex gap-2">
+                            <button class="btn-sm active" onclick="setScopeMode('wave')">WAVE</button>
+                            <button class="btn-sm" onclick="setScopeMode('spectrum')">SPEC</button>
+                        </div>
+                    </div>
+                    <canvas id="mainScope" class="scope w-full h-24"></canvas>
+                </div>
+
+                <!-- DRUM MACHINE -->
+                <div class="studio-panel rounded p-2 flex-1 flex flex-col min-h-0">
+                    <div class="flex items-center justify-between mb-2 shrink-0">
+                        <div class="flex items-center gap-2">
+                            <span class="font-orbitron text-xs-custom text-cyan-400">DRUM MACHINE</span>
+                            <select id="drumKit" class="bg-black/50 border border-gray-800 rounded text-micro px-2 py-1" onchange="loadDrumKit(this.value)">
+                                <option value="909">TR-909</option>
+                                <option value="808">TR-808</option>
+                                <option value="707">TR-707</option>
+                                <option value="acoustic">ACOUSTIC</option>
+                                <option value="industrial">INDUSTRIAL</option>
+                            </select>
+                        </div>
+                        <div class="flex gap-1">
+                            <button class="btn-sm" onclick="clearDrums()">CLR</button>
+                            <button class="btn-sm active" onclick="randomizeDrums()">RND</button>
+                            <button class="btn-sm" onclick="shiftPattern('left')">◄</button>
+                            <button class="btn-sm" onclick="shiftPattern('right')">►</button>
+                        </div>
+                    </div>
+
+                    <!-- Extended drum grid -->
+                    <div class="flex-1 overflow-auto">
+                        <div class="seq-grid" id="drumGrid">
+                            <!-- Generated by JS -->
+                        </div>
+                    </div>
+
+                    <!-- Drum FX per channel -->
+                    <div class="mt-2 pt-2 border-t border-gray-800 shrink-0">
+                        <div class="font-orbitron text-micro text-gray-500 mb-1">CHANNEL FX</div>
+                        <div class="flex gap-2 overflow-x-auto pb-1" id="drumFxChannels">
+                            <!-- Generated by JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- AI GENERATOR -->
+                <div class="studio-panel rounded p-2 shrink-0">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="font-orbitron text-xs-custom neon-pink-text">AI GENERATOR</span>
+                        <select id="aiGenre" class="bg-black/50 border border-gray-800 rounded text-micro px-2 py-1">
+                            <option value="techno">TECHNO</option>
+                            <option value="house">HOUSE</option>
+                            <option value="trance">TRANCE</option>
+                            <option value="dnb">DRUM & BASS</option>
+                            <option value="hardstyle">HARDSTYLE</option>
+                            <option value="minimal">MINIMAL</option>
+                        </select>
+                    </div>
+                    
+                    <div class="grid grid-cols-4 gap-2 mb-2">
+                        <button onclick="generatePattern('kick')" class="btn-sm py-2">KICK</button>
+                        <button onclick="generatePattern('snare')" class="btn-sm py-2">SNARE</button>
+                        <button onclick="generatePattern('hihat')" class="btn-sm py-2">HATS</button>
+                        <button onclick="generatePattern('full')" class="btn-sm py-2 active">FULL</button>
+                    </div>
+                    
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="generateBassline()" class="btn-sm py-2">BASSLINE</button>
+                        <button onclick="generateArp()" class="btn-sm py-2">ARPEGGIO</button>
+                    </div>
+
+                    <div class="mt-2 bg-black/30 rounded p-1 font-mono text-micro text-cyan-400 truncate" id="patternInfo">
+                        Listo...
+                    </div>
+                </div>
+            </div>
+
+            <!-- RIGHT: Mixer Expansive -->
+            <div class="w-72 flex flex-col gap-2 shrink-0">
+                
+                <!-- MIXER -->
+                <div class="studio-panel rounded p-2 flex-1 flex flex-col">
+                    <div class="font-orbitron text-xs-custom text-cyan-400 mb-2 text-center tracking-widest">MIXER // 8 CH + 2 FX + MSTR</div>
+                    
+                    <div class="flex-1 flex gap-0 overflow-x-auto" id="mixerChannels">
+                        <!-- Generated by JS -->
+                    </div>
+                </div>
+
+                <!-- MASTER SECTION -->
+                <div class="studio-panel rounded p-2">
+                    <div class="font-orbitron text-micro text-cyan-400 mb-2 text-center">MASTER BUS</div>
+                    <div class="flex justify-between items-center">
+                        <div class="knob-wrap">
+                            <div class="knob" onmousedown="startKnob(event, 'masterGain', 0, 100, 80)">
+                                <div class="knob-ind" id="masterGainInd" style="transform: rotate(50deg)"></div>
+                            </div>
+                            <span class="knob-val" id="masterGainVal">80</span>
+                            <span class="knob-label">Gain</span>
+                        </div>
+                        <div class="knob-wrap">
+                            <div class="knob" onmousedown="startKnob(event, 'masterComp', 0, 20, 4)">
+                                <div class="knob-ind" id="masterCompInd" style="transform: rotate(-100deg)"></div>
+                            </div>
+                            <span class="knob-val" id="masterCompVal">4</span>
+                            <span class="knob-label">Comp</span>
+                        </div>
+                        <div class="knob-wrap">
+                            <div class="knob" onmousedown="startKnob(event, 'masterLim', 0, 20, 0)">
+                                <div class="knob-ind" id="masterLimInd" style="transform: rotate(-135deg)"></div>
+                            </div>
+                            <span class="knob-val" id="masterLimVal">0</span>
+                            <span class="knob-label">Limit</span>
+                        </div>
+                        <div class="knob-wrap">
+                            <div class="knob" onmousedown="startKnob(event, 'masterStereo', 0, 100, 100)">
+                                <div class="knob-ind" id="masterStereoInd" style="transform: rotate(135deg)"></div>
+                            </div>
+                            <span class="knob-val" id="masterStereoVal">100</span>
+                            <span class="knob-label">Width</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Piano -->
+                <div class="studio-panel rounded p-2 shrink-0">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="font-orbitron text-micro text-cyan-400">KEYBOARD</span>
+                        <span class="text-micro text-gray-600">C3-C5</span>
+                    </div>
+                    <div class="flex justify-center" id="pianoRoll">
+                        <!-- Generated by JS -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global state
+        let audioInitialized = false;
+        let isPlaying = false;
+        let currentStep = 0;
+        let bpm = 128;
+        let scopeMode = 'wave';
+        
+        // Extended instruments
+        let leadSynth, bassSynth;
+        let drumKit = {};
+        let drumChannels = [];
+        let fx = {};
+        let analyser, waveform;
+        
+        // 12 drum rows
+        let drumNames = ['KICK', 'SNARE', 'CLAP', 'RIM', 'HI-HAT', 'OPEN HH', 'CRASH', 'RIDE', 'TOM HI', 'TOM LO', 'PERC', 'SHAKER'];
+        let drumPattern = Array(12).fill(null).map(() => Array(16).fill(false));
+        let drumAccents = Array(12).fill(null).map(() => Array(16).fill(false));
+        
+        // Sequences
+        let bassSequence = [];
+        let arpSequence = [];
+
+        // Initialize UI
+        function initUI() {
+            createDrumGrid();
+            createMixer();
+            createPiano();
+        }
+
+        function createDrumGrid() {
+            const grid = document.getElementById('drumGrid');
+            grid.innerHTML = '';
+            
+            // Header row
+            const header = document.createElement('div');
+            header.className = 'seq-header';
+            header.innerHTML = '<div></div>';
+            for (let i = 0; i < 16; i++) {
+                header.innerHTML += `<div class="seq-step-num" id="stepNum${i}">${i+1}</div>`;
+            }
+            grid.appendChild(header);
+            
+            // Drum rows
+            drumNames.forEach((name, row) => {
+                const rowDiv = document.createElement('div');
+                rowDiv.className = 'seq-row-label';
+                rowDiv.textContent = name;
+                grid.appendChild(rowDiv);
+                
+                for (let col = 0; col < 16; col++) {
+                    const pad = document.createElement('div');
+                    pad.className = 'seq-pad';
+                    pad.id = `pad${row}-${col}`;
+                    pad.onmousedown = (e) => handlePadClick(row, col, e);
+                    grid.appendChild(pad);
+                }
+            });
+            
+            // Create drum FX channels
+            const fxContainer = document.getElementById('drumFxChannels');
+            fxContainer.innerHTML = '';
+            drumNames.forEach((name, i) => {
+                const ch = document.createElement('div');
+                ch.className = 'flex flex-col items-center gap-1 p-1 bg-black/20 rounded min-w-[60px]';
+                ch.innerHTML = `
+                    <div class="text-micro text-gray-500">${name}</div>
+                    <div class="flex gap-1">
+                        <div class="knob-wrap">
+                            <div class="knob" style="width:20px;height:20px;" onmousedown="startKnob(event, 'drumPan${i}', -50, 50, 0)">
+                                <div class="knob-ind" style="height:6px;top:2px;"></div>
+                            </div>
+                            <span class="knob-label text-micro">Pan</span>
+                        </div>
+                        <div class="knob-wrap">
+                            <div class="knob" style="width:20px;height:20px;" onmousedown="startKnob(event, 'drumTune${i}', -24, 24, 0)">
+                                <div class="knob-ind" style="height:6px;top:2px;"></div>
+                            </div>
+                            <span class="knob-label text-micro">Tune</span>
+                        </div>
+                    </div>
+                    <div class="flex gap-1">
+                        <button class="btn-sm text-micro px-1 py-0.5" onclick="toggleDrumFx(${i}, 'comp')">C</button>
+                        <button class="btn-sm text-micro px-1 py-0.5" onclick="toggleDrumFx(${i}, 'eq')">E</button>
+                    </div>
+                `;
+                fxContainer.appendChild(ch);
+            });
+        }
+
+        function createMixer() {
+            const mixer = document.getElementById('mixerChannels');
+            mixer.innerHTML = '';
+            
+            // 8 drum channels + 2 FX returns + Master
+            const channels = [...drumNames.slice(0, 8), 'FX1', 'FX2', 'MSTR'];
+            
+            channels.forEach((name, i) => {
+                const ch = document.createElement('div');
+                ch.className = 'channel-strip';
+                const isMaster = name === 'MSTR';
+                
+                ch.innerHTML = `
+                    <div class="text-micro font-bold ${isMaster ? 'text-cyan-400' : 'text-gray-500'}">${name}</div>
+                    <div class="led ${isMaster ? 'on' : ''}" id="mute${i}" onclick="toggleMute(${i})"></div>
+                    
+                    <div class="fader-track" onmousedown="startChannelFader(event, ${i})">
+                        <div class="fader-fill" id="chFill${i}" style="height: ${isMaster ? 80 : 70}%"></div>
+                        <div class="fader-handle" id="chHandle${i}" style="bottom: ${isMaster ? 80 : 70}%"></div>
+                    </div>
+                    
+                    <div class="knob-wrap">
+                        <div class="knob" style="width:24px;height:24px;" onmousedown="startKnob(event, 'pan${i}', -50, 50, 0)">
+                            <div class="knob-ind" style="height:8px;top:2px;"></div>
+                        </div>
+                        <span class="knob-label text-micro">Pan</span>
+                    </div>
+                    
+                    ${!isMaster ? `
+                    <div class="flex flex-col gap-0.5">
+                        <div class="text-micro text-gray-600">S</div>
+                        <div class="fader-track" style="height:30px;width:8px;" onmousedown="startSend(event, ${i}, 0)">
+                            <div class="fader-fill" style="height:0%"></div>
+                        </div>
+                        <div class="text-micro text-gray-600">R</div>
+                        <div class="fader-track" style="height:30px;width:8px;" onmousedown="startSend(event, ${i}, 1)">
+                            <div class="fader-fill" style="height:0%"></div>
+                        </div>
+                    </div>
+                    ` : ''}
+                    
+                    <div class="vu-meter" style="height:30px;width:6px;">
+                        <div class="vu-fill" id="chVu${i}" style="height: 0%"></div>
+                    </div>
+                `;
+                
+                mixer.appendChild(ch);
+            });
+        }
+
+        function createPiano() {
+            const container = document.getElementById('pianoRoll');
+            const notes = [
+                {n:'C',b:false}, {n:'C#',b:true}, {n:'D',b:false}, {n:'D#',b:true}, 
+                {n:'E',b:false}, {n:'F',b:false}, {n:'F#',b:true}, {n:'G',b:false},
+                {n:'G#',b:true}, {n:'A',b:false}, {n:'A#',b:true}, {n:'B',b:false}, {n:'C',b:false}
+            ];
+            
+            notes.forEach((note, i) => {
+                const key = document.createElement('div');
+                const octave = i === 12 ? 5 : 4;
+                key.className = `piano-key ${note.b ? 'piano-black' : 'piano-white'}`;
+                key.textContent = note.n;
+                key.onmousedown = () => {
+                    if (!audioInitialized) return;
+                    key.classList.add('active');
+                    leadSynth.triggerAttackRelease(note.n + octave, '8n');
+                };
+                key.onmouseup = () => key.classList.remove('active');
+                key.onmouseleave = () => key.classList.remove('active');
+                container.appendChild(key);
+            });
+        }
+
+        // Audio init
+        async function initStudio() {
+            try {
+                await Tone.start();
+                
+                // Master chain
+                fx.reverb = new Tone.Reverb({ decay: 2.5, preDelay: 0.1 }).toDestination();
+                fx.delay = new Tone.FeedbackDelay({ delayTime: 0.25, feedback: 0.3 }).connect(fx.reverb);
+                fx.chorus = new Tone.Chorus(4, 2.5, 0.5).connect(fx.delay);
+                fx.distortion = new Tone.Distortion(0).connect(fx.chorus);
+                
+                const masterFilter = new Tone.Filter(2000, 'lowpass').connect(fx.distortion);
+                
+                // Analyzers
+                analyser = new Tone.Analyser('fft', 128);
+                waveform = new Tone.Analyser('waveform', 256);
+                Tone.Destination.connect(analyser);
+                Tone.Destination.connect(waveform);
+                
+                // Lead
+                leadSynth = new Tone.PolySynth(Tone.Synth, {
+                    oscillator: { type: 'fatsawtooth', count: 3, spread: 30 },
+                    envelope: { attack: 0.01, decay: 0.1, sustain: 0.3, release: 0.5 }
+                }).connect(masterFilter);
+                
+                // Bass
+                bassSynth = new Tone.MonoSynth({
+                    oscillator: { type: 'square' },
+                    envelope: { attack: 0.01, decay: 0.3, sustain: 0.8, release: 0.5 }
+                }).connect(masterFilter);
+                
+                // Drum kit (909 style)
+                initDrumKit('909');
+                
+                Tone.Transport.bpm.value = bpm;
+                Tone.Transport.scheduleRepeat(stepLoop, '16n');
+                
+                randomizeDrums();
+                animate();
+                
+                document.getElementById('startOverlay').style.display = 'none';
+                document.getElementById('mainInterface').classList.remove('opacity-20', 'pointer-events-none');
+                document.getElementById('mainInterface').classList.add('opacity-100');
+                
+                audioInitialized = true;
+                
+            } catch (err) {
+                alert('Error: ' + err.message);
+            }
+        }
+
+        function initDrumKit(style) {
+            const kits = {
+                '909': {
+                    kick: { synth: 'MembraneSynth', opts: { pitchDecay: 0.05, octaves: 10, oscillator: { type: 'sine' } } },
+                    snare: { synth: 'NoiseSynth', opts: { noise: { type: 'white' }, envelope: { attack: 0.001, decay: 0.2 } } },
+                    hihat: { synth: 'MetalSynth', opts: { frequency: 200, envelope: { decay: 0.05 }, harmonicity: 5.1, modulationIndex: 32 } }
+                },
+                '808': {
+                    kick: { synth: 'MembraneSynth', opts: { pitchDecay: 0.5, octaves: 4, oscillator: { type: 'sine' } } },
+                    snare: { synth: 'NoiseSynth', opts: { noise: { type: 'pink' }, envelope: { attack: 0.001, decay: 0.3 } } },
+                    hihat: { synth: 'MetalSynth', opts: { frequency: 200, envelope: { decay: 0.1 }, harmonicity: 5.1, modulationIndex: 32 } }
+                }
+            };
+            
+            const kit = kits[style] || kits['909'];
+            
+            // Create basic kit
+            drumKit = {
+                kick: new Tone[kit.kick.synth](kit.kick.opts).toDestination(),
+                snare: new Tone[kit.snare.synth](kit.snare.opts).toDestination(),
+                clap: new Tone.NoiseSynth({ noise: { type: 'pink' }, envelope: { decay: 0.2 } }).toDestination(),
+                rim: new Tone.MembraneSynth({ pitchDecay: 0.01 }).toDestination(),
+                hihat: new Tone[kit.hihat.synth](kit.hihat.opts).toDestination(),
+                openhh: new Tone.MetalSynth({ frequency: 200, envelope: { decay: 0.3 } }).toDestination(),
+                crash: new Tone.MetalSynth({ frequency: 300, envelope: { decay: 1.5 } }).toDestination(),
+                ride: new Tone.MetalSynth({ frequency: 400, envelope: { decay: 0.8 } }).toDestination(),
+                tomhi: new Tone.MembraneSynth().toDestination(),
+                tomlo: new Tone.MembraneSynth({ pitchDecay: 0.1 }).toDestination(),
+                perc: new Tone.MembraneSynth({ pitchDecay: 0.05 }).toDestination(),
+                shaker: new Tone.NoiseSynth({ noise: { type: 'white' }, envelope: { decay: 0.05 } }).toDestination()
+            };
+            
+            // Create individual channel strips
+            drumChannels = Object.keys(drumKit).map(key => ({
+                pan: new Tone.Panner(0).toDestination(),
+                vol: new Tone.Volume(-10).connect(new Tone.Panner(0).toDestination())
+            }));
+        }
+
+        // Sequencer
+        function stepLoop(time) {
+            const step = currentStep % 16;
+            const kitKeys = Object.keys(drumKit);
+            
+            kitKeys.forEach((key, idx) => {
+                if (idx < 12 && drumPattern[idx][step]) {
+                    const vel = drumAccents[idx][step] ? 1 : 0.7;
+                    drumKit[key].triggerAttackRelease(time, vel);
+                    
+                    Tone.Draw.schedule(() => {
+                        const vu = document.getElementById(`chVu${idx}`);
+                        if (vu) {
+                            vu.style.height = '100%';
+                            setTimeout(() => vu.style.height = '0%', 50);
+                        }
+                        const pad = document.getElementById(`pad${idx}-${step}`);
+                        if (pad) {
+                            pad.classList.add('playing');
+                            setTimeout(() => pad.classList.remove('playing'), 100);
+                        }
+                    }, time);
+                }
+            });
+            
+            if (bassSequence[step]) bassSynth.triggerAttackRelease(bassSequence[step], '16n', time);
+            if (arpSequence[step]) leadSynth.triggerAttackRelease(arpSequence[step], '16n', time);
+            
+            Tone.Draw.schedule(() => {
+                for (let i = 0; i < 16; i++) {
+                    const el = document.getElementById(`stepNum${i}`);
+                    if (el) el.className = i === step ? 'seq-step-num active' : 'seq-step-num';
+                }
+            }, time);
+            
+            currentStep++;
+        }
+
+        // Controls
+        function togglePlay() {
+            if (!audioInitialized) return;
+            if (isPlaying) {
+                Tone.Transport.pause();
+                document.getElementById('playBtn').innerHTML = '▶';
+                document.getElementById('playBtn').classList.remove('recording');
+            } else {
+                Tone.Transport.start();
+                document.getElementById('playBtn').innerHTML = '⏸';
+                document.getElementById('playBtn').classList.add('recording');
+            }
+            isPlaying = !isPlaying;
+        }
+
+        function stop() {
+            if (!audioInitialized) return;
+            Tone.Transport.stop();
+            currentStep = 0;
+            isPlaying = false;
+            document.getElementById('playBtn').innerHTML = '▶';
+            document.getElementById('playBtn').classList.remove('recording');
+        }
+
+        function updateBPM(val) {
+            bpm = parseInt(val);
+            if (audioInitialized) Tone.Transport.bpm.value = bpm;
+            document.getElementById('bpmDisplay').textContent = bpm;
+        }
+
+        // Pad handling
+        function handlePadClick(row, col, e) {
+            if (e.shiftKey) {
+                drumAccents[row][col] = !drumAccents[row][col];
+            } else {
+                drumPattern[row][col] = !drumPattern[row][col];
+            }
+            updatePad(row, col);
+        }
+
+        function updatePad(row, col) {
+            const pad = document.getElementById(`pad${row}-${col}`);
+            if (!pad) return;
+            pad.classList.toggle('active', drumPattern[row][col]);
+            pad.classList.toggle('accent', drumAccents[row][col]);
+        }
+
+        function clearDrums() {
+            drumPattern = Array(12).fill(null).map(() => Array(16).fill(false));
+            drumAccents = Array(12).fill(null).map(() => Array(16).fill(false));
+            document.querySelectorAll('.seq-pad').forEach(p => {
+                p.classList.remove('active', 'accent');
+            });
+        }
+
+        function randomizeDrums() {
+            clearDrums();
+            const genre = document.getElementById('aiGenre').value;
+            
+            const patterns = {
+                techno: { kick: [1,0,0,0, 1,0,0,0, 1,0,0,0, 1,0,0,0], snare: [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0], hihat: [0,0,1,0, 0,0,1,0, 0,0,1,0, 0,0,1,0], openhh: [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,1,0] },
+                house: { kick: [1,0,0,0, 1,0,0,0, 1,0,0,0, 1,0,0,0], snare: [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0], hihat: [0,0,1,0, 0,0,1,0, 0,0,1,0, 0,0,1,0], clap: [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0] },
+                trance: { kick: [1,0,0,0, 1,0,0,0, 1,0,0,0, 1,0,0,0], hihat: [1,1,1,1, 1,1,1,1, 1,1,1,1, 1,1,1,1], crash: [1,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0] },
+                dnb: { kick: [1,0,0,0, 0,0,1,0, 0,0,0,0, 1,0,0,0], snare: [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0] },
+                hardstyle: { kick: [1,0,0,0, 1,0,0,0, 1,0,0,0, 1,0,0,0], crash: [1,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0] },
+                minimal: { kick: [1,0,0,0, 0,0,0,0, 1,0,0,0, 0,0,0,0], hihat: [0,0,1,0, 0,0,0,0, 0,0,1,0, 0,0,0,0] }
+            };
+            
+            const p = patterns[genre] || patterns.techno;
+            const keyMap = {kick:0, snare:1, clap:2, rim:3, hihat:4, openhh:5, crash:6, ride:7, tomhi:8, tomlo:9, perc:10, shaker:11};
+            
+            Object.keys(p).forEach(key => {
+                const row = keyMap[key];
+                if (row !== undefined) {
+                    p[key].forEach((active, i) => {
+                        if (active) {
+                            drumPattern[row][i] = true;
+                            updatePad(row, i);
+                        }
+                    });
+                }
+            });
+        }
+
+        function shiftPattern(dir) {
+            const newPattern = drumPattern.map(row => {
+                if (dir === 'left') return [...row.slice(1), row[0]];
+                return [row[15], ...row.slice(0, 15)];
+            });
+            drumPattern = newPattern;
+            document.querySelectorAll('.seq-pad').forEach(p => p.classList.remove('active', 'accent'));
+            drumPattern.forEach((row, r) => {
+                row.forEach((active, c) => {
+                    if (active) updatePad(r, c);
+                });
+            });
+        }
+
+        // Generators
+        function generatePattern(type) {
+            if (type === 'full') {
+                randomizeDrums();
+                return;
+            }
+            
+            const rowMap = {kick:0, snare:1, hihat:4};
+            const row = rowMap[type];
+            if (row === undefined) return;
+            
+            drumPattern[row] = Array(16).fill(false).map(() => Math.random() > 0.5);
+            drumPattern[row].forEach((active, i) => updatePad(row, i));
+        }
+
+        function generateBassline() {
+            const root = 36;
+            const scale = [0, 3, 5, 7, 10];
+            bassSequence = [];
+            for (let i = 0; i < 16; i++) {
+                bassSequence[i] = Math.random() > 0.3 ? Tone.Frequency(root + scale[Math.floor(Math.random()*scale.length)], 'midi').toNote() : null;
+            }
+            document.getElementById('patternInfo').textContent = 'Bassline generado';
+        }
+
+        function generateArp() {
+            const root = 60;
+            const scale = [0, 3, 5, 7, 10, 12, 15];
+            arpSequence = [];
+            let pos = 0, dir = 1;
+            for (let i = 0; i < 16; i++) {
+                arpSequence[i] = Tone.Frequency(root + scale[pos], 'midi').toNote();
+                pos += dir;
+                if (pos >= scale.length-1 || pos <= 0) dir *= -1;
+            }
+            document.getElementById('patternInfo').textContent = 'Arpeggio generado';
+        }
+
+        // Knob control
+        let activeKnob = null;
+        
+        function startKnob(e, param, min, max, current) {
+            e.preventDefault();
+            e.stopPropagation();
+            
+            const startY = e.clientY;
+            const startVal = current;
+            const range = max - min;
+            
+            function move(e) {
+                const delta = (startY - e.clientY) / 200;
+                let newVal = startVal + (delta * range);
+                newVal = Math.max(min, Math.min(max, newVal));
+                
+                // Update display
+                const valEl = document.getElementById(param.replace(/([A-Z])/g, '$1').toLowerCase() + 'Val');
+                if (valEl) {
+                    valEl.textContent = newVal < 10 ? newVal.toFixed(2) : Math.round(newVal);
+                }
+                
+                // Update rotation
+                const ind = document.getElementById(param + 'Ind');
+                if (ind) {
+                    const pct = (newVal - min) / range;
+                    const rot = -135 + (pct * 270);
+                    ind.style.transform = `rotate(${rot}deg)`;
+                }
+                
+                // Update audio
+                if (audioInitialized) updateAudioParam(param, newVal);
+            }
+            
+            function up() {
+                document.removeEventListener('mousemove', move);
+                document.removeEventListener('mouseup', up);
+            }
+            
+            document.addEventListener('mousemove', move);
+            document.addEventListener('mouseup', up);
+        }
+
+        function updateAudioParam(param, val) {
+            // Map params to audio nodes
+            if (param === 'cutoff') filter.frequency.value = val;
+            if (param === 'res') filter.Q.value = val;
+            if (param === 'detune') leadSynth.set({ detune: val });
+            if (param === 'revMix') fx.reverb.wet.value = val / 100;
+            if (param === 'delMix') fx.delay.wet.value = val / 100;
+            if (param === 'chrMix') fx.chorus.wet.value = val / 100;
+            if (param === 'distAmt') fx.distortion.distortion = val;
+        }
+
+        // Faders
+        function startChannelFader(e, ch) {
+            const rect = e.currentTarget.getBoundingClientRect();
+            const pct = 100 - ((e.clientY - rect.top) / rect.height * 100);
+            updateChannelFader(ch, Math.max(0, Math.min(100, pct)));
+        }
+
+        function updateChannelFader(ch, pct) {
+            const fill = document.getElementById(`chFill${ch}`);
+            const handle = document.getElementById(`chHandle${ch}`);
+            if (fill) fill.style.height = pct + '%';
+            if (handle) handle.style.bottom = pct + '%';
+        }
+
+        function startSend(e, ch, send) {
+            // FX send logic
+        }
+
+        function toggleMute(ch) {
+            const led = document.getElementById(`mute${ch}`);
+            if (led) led.classList.toggle('on');
+        }
+
+        function toggleFx(name) {
+            // Toggle FX slot
+        }
+
+        // Waveform
+        function setWaveform(type) {
+            if (!audioInitialized) return;
+            leadSynth.set({ oscillator: { type: type === 'pulse' ? 'pulse' : 'fatsawtooth' } });
+            document.querySelectorAll('[id^="wave"]').forEach(b => b.classList.remove('active'));
+            document.getElementById(type === 'sawtooth' ? 'waveSaw' : type === 'square' ? 'waveSqr' : 'wavePulse').classList.add('active');
+        }
+
+        function setScopeMode(mode) {
+            scopeMode = mode;
+        }
+
+        // Animation
+        function animate() {
+            const canvas = document.getElementById('mainScope');
+            const ctx = canvas.getContext('2d');
+            canvas.width = canvas.offsetWidth;
+            canvas.height = canvas.offsetHeight;
+            
+            function draw() {
+                requestAnimationFrame(draw);
+                ctx.fillStyle = '#000';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                
+                if (!audioInitialized) {
+                    ctx.strokeStyle = '#00f3ff';
+                    ctx.lineWidth = 1;
+                    ctx.beginPath();
+                    for (let x = 0; x < canvas.width; x++) {
+                        const y = canvas.height/2 + Math.sin(x * 0.02 + Date.now() * 0.002) * 20;
+                        if (x === 0) ctx.moveTo(x, y);
+                        else ctx.lineTo(x, y);
+                    }
+                    ctx.stroke();
+                    return;
+                }
+                
+                if (scopeMode === 'wave') {
+                    const values = waveform.getValue();
+                    ctx.strokeStyle = '#00f3ff';
+                    ctx.lineWidth = 1.5;
+                    ctx.shadowBlur = 5;
+                    ctx.shadowColor = '#00f3ff';
+                    ctx.beginPath();
+                    for (let i = 0; i < values.length; i++) {
+                        const x = (i / values.length) * canvas.width;
+                        const y = (values[i] * 0.5 + 0.5) * canvas.height;
+                        if (i === 0) ctx.moveTo(x, y);
+                        else ctx.lineTo(x, y);
+                    }
+                    ctx.stroke();
+                    ctx.shadowBlur = 0;
+                } else {
+                    const fft = analyser.getValue();
+                    const barW = canvas.width / fft.length;
+                    for (let i = 0; i < fft.length; i++) {
+                        const h = ((fft[i] + 140) / 140) * canvas.height;
+                        ctx.fillStyle = `hsl(${180 + (i/fft.length)*60}, 100%, 50%)`;
+                        ctx.fillRect(i * barW, canvas.height - h, barW - 1, h);
+                    }
+                }
+            }
+            draw();
+        }
+
+        // Keyboard
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') {
+                e.preventDefault();
+                togglePlay();
+            }
+        });
+
+        // Init UI
+        window.addEventListener('load', initUI);
+    </script>
+</body>
+</html>
